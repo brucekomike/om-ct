@@ -1,0 +1,6 @@
+# Local-only bootstrap helpers that carry live values rather than placeholders.
+# bin/casdoor-bootstrap.sh holds an initial admin password literal and two host
+# references, so it must never be staged by a routine git add -A. The sibling
+# scripts (gen-local-certs.sh, gitlab-sync-config.sh) contain no credentials and
+# stay versionable on purpose.
+casdoor-bootstrap.sh

@@ -1,4 +1,9 @@
-certbot
-devct
-claude
-trilium
+# Untracked paths under conf/ are local runtime material: exported IdP configuration
+# carrying live credentials, generated certificates, per-deployment secrets.
+# The directory itself is kept in the clone via .gitkeep, so a fresh checkout has
+# somewhere to put them.
+# Tracked templates are unaffected by this file - gitignore never applies to paths
+# that are already versioned, so compose/conf templates stay reviewable as normal.
+*
+!/.gitignore
+!/.gitkeep
