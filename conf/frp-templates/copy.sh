@@ -42,6 +42,9 @@ for enabled_site in "${nginx_config_list[@]}"; do
     "trilium.conf")
       site_list+=("$TRILIUMURL")
       ;;
+    "openlist.conf")
+      site_list+=("$OPENLISTURL")
+      ;;
     "pve.conf")
       site_list+=("$PVEURL")
       ;;

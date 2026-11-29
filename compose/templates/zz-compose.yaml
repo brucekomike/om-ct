@@ -7,6 +7,7 @@ include:
   - gitlab.yaml
   - weblate.yaml
   - trilium.yaml
+  - openlist.yaml
   # identity, login and collaboration
   - path: casdoor.yaml
     env_file: .env.casdoor

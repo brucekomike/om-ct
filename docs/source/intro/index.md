@@ -12,6 +12,7 @@
 - overleaf
 - weblate
 - trilium
+- openlist
 ### 认证应用
 - keycloak
 - openldap
