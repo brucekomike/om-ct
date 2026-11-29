@@ -48,6 +48,7 @@ gen_yaml templates/zz-rustpad.yaml rustpad.yaml
 gen_yaml templates/zz-backslash.yaml backslash.yaml
 gen_yaml templates/zz-openldap.yaml openldap.yaml
 gen_yaml templates/zz-weblate.yaml weblate.yaml
+gen_yaml templates/zz-openlist.yaml openlist.yaml
 gen_yaml templates/zz-frp-client.yaml frp-client.yaml
 gen_yaml templates/zz-frp-server.yaml frp-server.yaml
 # standalone variants (dev/test)
