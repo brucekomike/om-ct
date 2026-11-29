@@ -5,7 +5,7 @@ services:
       dockerfile: docker/texlive/Dockerfile
     image: backslash-compiler
     pull_policy: build
-    entrypoint: ["true"]
+    entrypoint: [\"true\"]
     restart: "no"
     networks:
       - back_tier
