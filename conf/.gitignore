@@ -6,4 +6,3 @@
 # that are already versioned, so compose/conf templates stay reviewable as normal.
 *
 !/.gitignore
-!/.gitkeep

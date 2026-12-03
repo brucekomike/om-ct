@@ -3,16 +3,25 @@ name: Deploy Sphinx documentation to GitHub Pages
 on:
   push:
     branches:
-      - main  # Or your main branch
+      - main
     paths:
       - 'docs/**'
 
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 jobs:
   deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4.2.2
@@ -20,7 +29,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5.4.0
         with:
-          python-version: '3.12'  # Or your Python version
+          python-version: '3.12'
 
       - name: Install dependencies
         run: |
@@ -32,8 +41,15 @@ jobs:
         run: |
           cd docs
           make html
-    
-      - name: GitHub Pages
-        uses: crazy-max/ghaction-github-pages@v4.1.0
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
         with:
-            build_dir: docs/build/html
+          path: docs/build/html
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
