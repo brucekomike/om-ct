@@ -257,8 +257,9 @@ if os.environ["NEXTCLOUD_URL"]:
 if os.environ["MEDIAWIKI_URL"]:
     u = os.environ["MEDIAWIKI_URL"].rstrip("/")
     cb = f"{u}/Special:PluggableAuthLogin"
-    n, cid, csec = upsert_app("app-mediawiki", "MediaWiki", [cb])
-    summary.append(("mediawiki", n, cid, csec, cb))
+    cb_index = f"{u}/index.php?title=Special:PluggableAuthLogin"
+    n, cid, csec = upsert_app("app-mediawiki", "MediaWiki", [cb, cb_index])
+    summary.append(("mediawiki", n, cid, csec, cb_index))
 
 # 6. Optional SAML app for Overleaf CE+ & export cert
 if os.environ["OVERLEAF_URL"]:

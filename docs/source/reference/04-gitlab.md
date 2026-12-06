@@ -8,6 +8,18 @@ Compose runs the official GitLab CE Omnibus image behind the shared Nginx revers
 2. Add `gitlab.conf` to `nginx_config_list`, then regenerate the Nginx site files.
 3. Run `gen-env.sh` from `compose/`, then start the stack with `docker compose up -d`.
 
-GitLab data is stored under the `GITLAB_HOME` path in `.env.gitlab` (default `/opt/gitlab`). The Nginx and GitLab services communicate over `front_tier`; GitLab trusts Docker's private `172.16.0.0/12` address range for forwarded client IPs. A LAN subnet such as `192.168.0.0/24` is not used for this in-Compose proxy connection.
+GitLab data is stored under the `GITLAB_HOME` path in `.env.gitlab` (default `/opt/gitlab`, also synced into `compose/.env` by `gen-env.sh`). The Nginx and GitLab services communicate over `front_tier`; GitLab trusts Docker's private `172.16.0.0/12` address range for forwarded client IPs, and sets `large_client_header_buffers 8 32k;` in Omnibus Nginx for large OIDC cookies.
 
-SMTP is disabled by default. Configure it separately in `GITLAB_OMNIBUS_CONFIG` if outgoing mail is needed.
+## Features
+
+- **SMTP**: Seeded from `compose/.env` (`SMTP_*`) into `.env.gitlab` (`GITLAB_SMTP_*`).
+- **OIDC (Casdoor)**: Enable via `GITLAB_OMNIAUTH_ENABLED=true` and `GITLAB_OIDC_*` in `.env.gitlab`. For plain-HTTP LAN testing, set `discovery: false` and `scheme: "http"` with full endpoint URLs (including `jwks_uri`).
+- **GitLab Pages**: Configured via `GITLAB_PAGES_URL` (default `pages.$MURL`), `gitlab_pages['namespace_in_path'] = true`, `pages_nginx['listen_port'] = 8091`, and `gitlab-pages.conf`.
+
+## Granting Admin to an OIDC User
+
+After the user signs in via Casdoor once, promote them via Admin Area or Rails runner:
+
+```bash
+docker exec gitlab gitlab-rails runner "u = User.find_by_username('<username>'); u.admin = true; u.save!"
+```
