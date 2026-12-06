@@ -1,0 +1,75 @@
+services:
+  overleaf-base:
+    build:
+      context: https://github.com/yu-i-i/overleaf-cep.git#ext-ce
+      dockerfile: server-ce/Dockerfile-base
+    image: sharelatex/sharelatex-base:ext-ce
+    pull_policy: build
+    entrypoint: [\"true\"]
+    restart: \"no\"
+    networks:
+      - back_tier
+
+  overleaf_mongo:
+    image: mongo:8.0
+    container_name: overleaf_mongo
+    command: [\"--replSet\", \"overleaf\"]
+    environment:
+      MONGO_INITDB_DATABASE: sharelatex
+    volumes:
+      - overleaf_mongo_data:/data/db
+    healthcheck:
+      test: [\"CMD-SHELL\", \"mongosh --quiet --eval 'try { rs.status().ok } catch (e) { rs.initiate({_id: \\\"overleaf\\\", members: [{_id: 0, host: \\\"overleaf_mongo:27017\\\"}]}).ok }'\"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+    networks:
+      - back_tier
+    restart: unless-stopped
+
+  overleaf_redis:
+    image: redis:7-alpine
+    container_name: overleaf_redis
+    volumes:
+      - overleaf_redis_data:/data
+    healthcheck:
+      test: [\"CMD\", \"redis-cli\", \"ping\"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - back_tier
+    restart: unless-stopped
+
+  overleaf:
+    build:
+      context: https://github.com/yu-i-i/overleaf-cep.git#ext-ce
+      dockerfile: server-ce/Dockerfile
+      args:
+        OVERLEAF_BASE_TAG: sharelatex/sharelatex-base:ext-ce
+    image: sharelatex/sharelatex:ext-ce
+    container_name: overleaf
+    stop_grace_period: 60s
+    depends_on:
+      overleaf-base:
+        condition: service_completed_successfully
+      overleaf_mongo:
+        condition: service_healthy
+      overleaf_redis:
+        condition: service_healthy
+    env_file:
+      - .env.overleaf
+    volumes:
+      - overleaf_data:/var/lib/overleaf
+      - ../conf/overleaf/certs:/var/lib/overleaf/certs:ro
+      - ../conf/nginx-templates-ssl/00-buffers.conf:/etc/nginx/conf.d/00-buffers.conf:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - front_tier
+      - back_tier
+    restart: unless-stopped
+
+volumes:
+  overleaf_data:
+  overleaf_mongo_data:
+  overleaf_redis_data:

@@ -12,11 +12,14 @@ read_env_val() {
 }
 
 CASDOOR_URL="${CASDOOR_URL:-http://127.0.0.1:8000}"
+CASDOOR_PUBLIC_URL="${CASDOOR_PUBLIC_URL:-}"
 CASDOOR_ORG="${CASDOOR_ORG:-om-users}"
 CASDOOR_ORG_DISPLAY="${CASDOOR_ORG_DISPLAY:-OM Users}"
 CASDOOR_PORTAL_URL="${CASDOOR_PORTAL_URL:-}"
 CASDOOR_ADMIN_PASSWORD="${CASDOOR_ADMIN_PASSWORD:-$(read_env_val "$COMPOSE_DIR/.env.casdoor" initAdminPassword)}"
 CASDOOR_ADMIN_PASSWORD="${CASDOOR_ADMIN_PASSWORD:-local-admin-password}"
+
+# oauth2-proxy (protects rustpad + dev-ct)
 CASDOOR_APP_NAME="${CASDOOR_APP_NAME:-app-oauth2-proxy}"
 CASDOOR_CLIENT_ID="${CASDOOR_CLIENT_ID:-$(read_env_val "$COMPOSE_DIR/.env.oauth2-proxy" OAUTH2_PROXY_CLIENT_ID)}"
 CASDOOR_CLIENT_ID="${CASDOOR_CLIENT_ID:-rustpad-local}"
@@ -25,28 +28,50 @@ CASDOOR_CLIENT_SECRET="${CASDOOR_CLIENT_SECRET:-local-only-client-secret}"
 CASDOOR_REDIRECT_URI="${CASDOOR_REDIRECT_URI:-$(read_env_val "$COMPOSE_DIR/.env.oauth2-proxy" OAUTH2_PROXY_REDIRECT_URL)}"
 CASDOOR_REDIRECT_URI="${CASDOOR_REDIRECT_URI:-http://oauth2.localhost:4180/oauth2/callback}"
 
+# Optional per-service base URLs (e.g. https://gitlab.example.com or http://192.168.123.142:8005)
+GITLAB_URL="${GITLAB_URL:-}"
+NEXTCLOUD_URL="${NEXTCLOUD_URL:-}"
+MEDIAWIKI_URL="${MEDIAWIKI_URL:-}"
+OVERLEAF_URL="${OVERLEAF_URL:-}"
+OVERLEAF_CERT_OUT="${OVERLEAF_CERT_OUT:-$REPO_ROOT/conf/overleaf/certs/idp_cert.pem}"
+TRILIUM_URL="${TRILIUM_URL:-}"
+TRILIUM_USER="${TRILIUM_USER:-}"
+TRILIUM_GROUP="${TRILIUM_GROUP:-trilium-owner}"
+
 usage() {
   cat <<EOF
 Usage: $(basename "$0") [options]
-Configure a non-built-in Casdoor organization for user self-service and an OIDC app.
+Batch-configure a non-built-in Casdoor org, self-service portal, OIDC apps
+(oauth2-proxy, GitLab, Nextcloud, MediaWiki), Overleaf SAML, and optional
+single-user Trilium OIDC + group permission.
 
 Options:
-  --url URL              Casdoor admin/API base URL (default: $CASDOOR_URL)
-  --org NAME             Non-built-in organization name (default: $CASDOOR_ORG)
-  --org-display NAME     Organization display name (default: $CASDOOR_ORG_DISPLAY)
-  --portal-url URL       User self-service portal URL (default: same as --url)
-  --admin-password PASS  built-in/admin password (default: from compose/.env.casdoor)
-  --app NAME             OIDC application name (default: $CASDOOR_APP_NAME)
-  --client-id ID         OIDC client ID (default: $CASDOOR_CLIENT_ID)
-  --client-secret SEC    OIDC client secret
-  --redirect-uri URI     OIDC redirect URI (default: $CASDOOR_REDIRECT_URI)
-  -h, --help             Show this help
+  --url URL                Casdoor admin/API base URL (default: $CASDOOR_URL)
+  --public-url URL         Casdoor browser-facing URL for SAML/Trilium output
+  --org NAME               Non-built-in organization name (default: $CASDOOR_ORG)
+  --org-display NAME       Organization display name (default: $CASDOOR_ORG_DISPLAY)
+  --portal-url URL         User self-service portal URL (default: same as --public-url/--url)
+  --admin-password PASS    built-in/admin password (default: from compose/.env.casdoor)
+  --app NAME               oauth2-proxy OIDC app name (default: $CASDOOR_APP_NAME)
+  --client-id ID           oauth2-proxy OIDC client ID (default: $CASDOOR_CLIENT_ID)
+  --client-secret SEC      oauth2-proxy OIDC client secret
+  --redirect-uri URI       oauth2-proxy OIDC redirect URI (default: $CASDOOR_REDIRECT_URI)
+  --gitlab-url URL         Create/update GitLab OIDC app (<url>/users/auth/openid_connect/callback)
+  --nextcloud-url URL      Create/update Nextcloud OIDC app (<url>/apps/user_oidc/code)
+  --mediawiki-url URL      Create/update MediaWiki OIDC app (<url>/Special:PluggableAuthLogin)
+  --overleaf-url URL       Create/update Overleaf SAML app (<url>/saml/login/callback) & export cert
+  --overleaf-cert-out PATH Path to write Casdoor SAML IdP cert (default: $OVERLEAF_CERT_OUT)
+  --trilium-url URL        Create/update single-user Trilium OIDC app (<url>/callback)
+  -u, --trilium-user USER  Single allowed user in --org for Trilium group & permission
+  --trilium-group GROUP    Group name for Trilium access (default: $TRILIUM_GROUP)
+  -h, --help               Show this help
 EOF
 }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --url) CASDOOR_URL="$2"; shift 2 ;;
+    --public-url) CASDOOR_PUBLIC_URL="$2"; shift 2 ;;
     --org) CASDOOR_ORG="$2"; shift 2 ;;
     --org-display) CASDOOR_ORG_DISPLAY="$2"; shift 2 ;;
     --portal-url) CASDOOR_PORTAL_URL="$2"; shift 2 ;;
@@ -55,6 +80,14 @@ while [[ $# -gt 0 ]]; do
     --client-id) CASDOOR_CLIENT_ID="$2"; shift 2 ;;
     --client-secret) CASDOOR_CLIENT_SECRET="$2"; shift 2 ;;
     --redirect-uri) CASDOOR_REDIRECT_URI="$2"; shift 2 ;;
+    --gitlab-url) GITLAB_URL="$2"; shift 2 ;;
+    --nextcloud-url) NEXTCLOUD_URL="$2"; shift 2 ;;
+    --mediawiki-url) MEDIAWIKI_URL="$2"; shift 2 ;;
+    --overleaf-url) OVERLEAF_URL="$2"; shift 2 ;;
+    --overleaf-cert-out) OVERLEAF_CERT_OUT="$2"; shift 2 ;;
+    --trilium-url) TRILIUM_URL="$2"; shift 2 ;;
+    -u|--trilium-user) TRILIUM_USER="$2"; shift 2 ;;
+    --trilium-group) TRILIUM_GROUP="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage >&2; exit 1 ;;
   esac
@@ -66,33 +99,32 @@ if [[ "$CASDOOR_ORG" == "built-in" ]]; then
 fi
 
 CASDOOR_URL="${CASDOOR_URL%/}"
-CASDOOR_PORTAL_URL="${CASDOOR_PORTAL_URL:-$CASDOOR_URL}"
+CASDOOR_PUBLIC_URL="${CASDOOR_PUBLIC_URL:-$CASDOOR_URL}"
+CASDOOR_PUBLIC_URL="${CASDOOR_PUBLIC_URL%/}"
+CASDOOR_PORTAL_URL="${CASDOOR_PORTAL_URL:-$CASDOOR_PUBLIC_URL}"
 CASDOOR_PORTAL_URL="${CASDOOR_PORTAL_URL%/}"
 
-COOKIE_JAR="$(mktemp)"
-trap 'rm -f "$COOKIE_JAR"' EXIT
-
-export CASDOOR_URL CASDOOR_ORG CASDOOR_ORG_DISPLAY CASDOOR_PORTAL_URL \
+export CASDOOR_URL CASDOOR_PUBLIC_URL CASDOOR_ORG CASDOOR_ORG_DISPLAY CASDOOR_PORTAL_URL \
   CASDOOR_ADMIN_PASSWORD CASDOOR_APP_NAME CASDOOR_CLIENT_ID \
-  CASDOOR_CLIENT_SECRET CASDOOR_REDIRECT_URI COOKIE_JAR
+  CASDOOR_CLIENT_SECRET CASDOOR_REDIRECT_URI \
+  GITLAB_URL NEXTCLOUD_URL MEDIAWIKI_URL OVERLEAF_URL OVERLEAF_CERT_OUT \
+  TRILIUM_URL TRILIUM_USER TRILIUM_GROUP
 
 python3 - <<'PY'
 import json
 import os
-import sys
+import secrets
 import urllib.parse
 import urllib.request
 import http.cookiejar
+from pathlib import Path
 
 base = os.environ["CASDOOR_URL"]
+pub_url = os.environ["CASDOOR_PUBLIC_URL"]
 org = os.environ["CASDOOR_ORG"]
 org_display = os.environ["CASDOOR_ORG_DISPLAY"]
 portal_url = os.environ["CASDOOR_PORTAL_URL"]
 admin_pw = os.environ["CASDOOR_ADMIN_PASSWORD"]
-app_name = os.environ["CASDOOR_APP_NAME"]
-client_id = os.environ["CASDOOR_CLIENT_ID"]
-client_secret = os.environ["CASDOOR_CLIENT_SECRET"]
-redirect_uri = os.environ["CASDOOR_REDIRECT_URI"]
 
 cj = http.cookiejar.MozillaCookieJar()
 opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
@@ -143,56 +175,212 @@ else:
     api("/api/add-organization", org_payload)
     print(f"Created organization: {org}")
 
-# 3. Create or update OIDC application in that non-built-in organization
-existing_app = api(f"/api/get-application?id={urllib.parse.quote('admin/' + app_name)}").get("data")
-if not existing_app:
-    all_apps = api("/api/get-applications?owner=admin").get("data") or []
-    for candidate in all_apps:
-        if candidate.get("clientId") == client_id:
-            existing_app = candidate
-            app_name = candidate["name"]
-            break
-app_payload = {
-    "owner": "admin",
-    "name": app_name,
-    "displayName": app_name,
-    "organization": org,
-    "cert": "cert-built-in",
-    "enablePassword": True,
-    "enableSignUp": True,
-    "disableSelfSignup": False,
-    "enableSigninSession": False,
-    "clientId": client_id,
-    "clientSecret": client_secret,
-    "redirectUris": [redirect_uri],
-    "tokenFormat": "JWT",
-    "expireInHours": 168,
-    "signupItems": [
-        {"name": "ID", "visible": False, "required": False, "rule": "Random"},
-        {"name": "Username", "visible": True, "required": True, "rule": "None"},
-        {"name": "Display name", "visible": True, "required": True, "rule": "None"},
-        {"name": "Password", "visible": True, "required": True, "rule": "None"},
-        {"name": "Email", "visible": True, "required": True, "rule": "Normal"},
-    ],
-    "grantTypes": ["authorization_code", "refresh_token"],
-}
-if existing_app:
-    existing_app.update(app_payload)
-    api(f"/api/update-application?id={urllib.parse.quote('admin/' + app_name)}", existing_app)
-    print(f"Updated OIDC application: {app_name} (org={org}, clientId={client_id})")
-else:
-    api("/api/add-application", app_payload)
-    print(f"Created OIDC application: {app_name} (org={org}, clientId={client_id})")
+all_apps = api("/api/get-applications?owner=admin").get("data") or []
+
+def upsert_app(name, display_name, redirect_uris, client_id=None, client_secret=None, extra=None):
+    existing = api(f"/api/get-application?id={urllib.parse.quote('admin/' + name)}").get("data")
+    if not existing and client_id:
+        for cand in all_apps:
+            if cand.get("clientId") == client_id:
+                existing = cand
+                name = cand["name"]
+                break
+    cid = client_id or (existing.get("clientId") if existing else secrets.token_hex(10))
+    csec = client_secret or (existing.get("clientSecret") if existing else secrets.token_hex(20))
+    payload = {
+        "owner": "admin",
+        "name": name,
+        "displayName": display_name,
+        "organization": org,
+        "cert": "cert-built-in",
+        "enablePassword": True,
+        "enableSignUp": True,
+        "disableSelfSignup": False,
+        "enableSigninSession": False,
+        "clientId": cid,
+        "clientSecret": csec,
+        "redirectUris": redirect_uris,
+        "tokenFormat": "JWT",
+        "expireInHours": 168,
+        "signupItems": [
+            {"name": "ID", "visible": False, "required": False, "rule": "Random"},
+            {"name": "Username", "visible": True, "required": True, "rule": "None"},
+            {"name": "Display name", "visible": True, "required": True, "rule": "None"},
+            {"name": "Password", "visible": True, "required": True, "rule": "None"},
+            {"name": "Email", "visible": True, "required": True, "rule": "Normal"},
+        ],
+        "grantTypes": ["authorization_code", "refresh_token"],
+    }
+    if extra:
+        payload.update(extra)
+    if existing:
+        existing.update(payload)
+        api(f"/api/update-application?id={urllib.parse.quote('admin/' + name)}", existing)
+        action = "Updated"
+    else:
+        api("/api/add-application", payload)
+        action = "Created"
+    print(f"{action} app: {name} (org={org}, clientId={cid})")
+    return name, cid, csec
+
+summary = []
+
+# 3. oauth2-proxy app (protects rustpad + dev-ct)
+proxy_name, proxy_cid, proxy_csec = upsert_app(
+    os.environ["CASDOOR_APP_NAME"],
+    "OAuth2 Proxy (Rustpad & dev-ct)",
+    [os.environ["CASDOOR_REDIRECT_URI"]],
+    client_id=os.environ["CASDOOR_CLIENT_ID"],
+    client_secret=os.environ["CASDOOR_CLIENT_SECRET"],
+)
+summary.append(("oauth2-proxy", proxy_name, proxy_cid, proxy_csec, os.environ["CASDOOR_REDIRECT_URI"]))
 
 # 4. Link defaultApplication on org
 org_obj = api(f"/api/get-organization?id={urllib.parse.quote('admin/' + org)}").get("data")
-if org_obj and org_obj.get("defaultApplication") != app_name:
-    org_obj["defaultApplication"] = app_name
+if org_obj and org_obj.get("defaultApplication") != proxy_name:
+    org_obj["defaultApplication"] = proxy_name
     api(f"/api/update-organization?id={urllib.parse.quote('admin/' + org)}", org_obj)
+
+# 5. Optional OIDC apps for GitLab, Nextcloud, MediaWiki
+if os.environ["GITLAB_URL"]:
+    u = os.environ["GITLAB_URL"].rstrip("/")
+    cb = f"{u}/users/auth/openid_connect/callback"
+    n, cid, csec = upsert_app("app-gitlab", "GitLab", [cb])
+    summary.append(("gitlab", n, cid, csec, cb))
+
+if os.environ["NEXTCLOUD_URL"]:
+    u = os.environ["NEXTCLOUD_URL"].rstrip("/")
+    cb = f"{u}/apps/user_oidc/code"
+    n, cid, csec = upsert_app("app-nextcloud", "Nextcloud", [cb])
+    summary.append(("nextcloud", n, cid, csec, cb))
+
+if os.environ["MEDIAWIKI_URL"]:
+    u = os.environ["MEDIAWIKI_URL"].rstrip("/")
+    cb = f"{u}/Special:PluggableAuthLogin"
+    n, cid, csec = upsert_app("app-mediawiki", "MediaWiki", [cb])
+    summary.append(("mediawiki", n, cid, csec, cb))
+
+# 6. Optional SAML app for Overleaf CE+ & export cert
+if os.environ["OVERLEAF_URL"]:
+    u = os.environ["OVERLEAF_URL"].rstrip("/")
+    acs = f"{u}/saml/login/callback"
+    slo = f"{u}/saml/logout/callback"
+    meta = f"{u}/saml/meta"
+    metadata = f"{u}/saml/metadata"
+    n, cid, csec = upsert_app(
+        "app-overleaf-saml",
+        "Overleaf CE+ (SAML)",
+        [acs, meta, metadata],
+        extra={
+            "samlReplyUrl": acs,
+            "samlSingleLogoutUrl": slo,
+            "enableSamlC14n10": True,
+            "enableSamlAssertionSignature": True,
+            "useEmailAsSamlNameId": True,
+        },
+    )
+    cert_out = Path(os.environ["OVERLEAF_CERT_OUT"])
+    cert_out.parent.mkdir(parents=True, exist_ok=True)
+    cert_pem = api("/api/get-cert?id=admin/cert-built-in")["data"]["certificate"]
+    cert_out.write_text(cert_pem, encoding="utf-8")
+    print(f"Exported SAML IdP cert to {cert_out}")
+    summary.append(("overleaf-saml", n, cid, "-", acs))
+
+# 7. Optional single-user Trilium OIDC app + group + permission
+trilium_url = os.environ["TRILIUM_URL"].rstrip("/")
+trilium_user = os.environ["TRILIUM_USER"].strip()
+trilium_group = os.environ["TRILIUM_GROUP"].strip()
+if trilium_url or trilium_user:
+    if not trilium_url:
+        raise RuntimeError("--trilium-url is required when -u/--trilium-user is set")
+    group_id = f"{org}/{trilium_group}"
+    existing_grp = api(f"/api/get-group?id={urllib.parse.quote(group_id)}").get("data")
+    grp_users = [f"{org}/{trilium_user}"] if trilium_user else []
+    grp_payload = {
+        "owner": org,
+        "name": trilium_group,
+        "displayName": trilium_group,
+        "type": "Physical",
+        "parentId": org,
+        "isTopGroup": True,
+        "isEnabled": True,
+        "users": grp_users,
+    }
+    if existing_grp:
+        existing_grp.update(grp_payload)
+        api(f"/api/update-group?id={urllib.parse.quote(group_id)}", existing_grp)
+        print(f"Updated group: {group_id}")
+    else:
+        api("/api/add-group", grp_payload)
+        print(f"Created group: {group_id}")
+
+    if trilium_user:
+        user_id = f"{org}/{trilium_user}"
+        user_obj = api(f"/api/get-user?id={urllib.parse.quote(user_id)}").get("data")
+        if user_obj:
+            groups = list(user_obj.get("groups") or [])
+            if group_id not in groups:
+                groups.append(group_id)
+                user_obj["groups"] = groups
+                api(f"/api/update-user?id={urllib.parse.quote(user_id)}", user_obj)
+                print(f"Added {user_id} to group {group_id}")
+        else:
+            print(f"Note: user {user_id} not found yet; add {group_id} after user signup/creation.")
+
+    cb = f"{trilium_url}/callback"
+    n, cid, csec = upsert_app(
+        "app-trilium",
+        "TriliumNext",
+        [cb],
+        extra={"enableSignUp": False, "disableSelfSignup": True},
+    )
+    summary.append(("trilium", n, cid, csec, cb))
+
+    perm_name = "allow-trilium-owner"
+    perm_id = f"{org}/{perm_name}"
+    existing_perm = api(f"/api/get-permission?id={urllib.parse.quote(perm_id)}").get("data")
+    perm_payload = {
+        "owner": org,
+        "name": perm_name,
+        "displayName": "Allow Trilium Owner",
+        "description": f"Restrict {n} to {group_id}",
+        "users": [],
+        "groups": [group_id],
+        "roles": [],
+        "domains": [],
+        "model": "built-in/user-model-built-in",
+        "resourceType": "Application",
+        "resources": [n],
+        "actions": ["Read", "Write", "Admin"],
+        "effect": "Allow",
+        "isEnabled": True,
+        "state": "Approved",
+    }
+    if existing_perm:
+        existing_perm.update(perm_payload)
+        api(f"/api/update-permission?id={urllib.parse.quote(perm_id)}", existing_perm)
+        print(f"Updated permission: {perm_id}")
+    else:
+        api("/api/add-permission", perm_payload)
+        print(f"Created permission: {perm_id}")
 
 print("\nSelf-service portal URLs:")
 print(f"  Portal root : {portal_url}/")
 print(f"  Sign in     : {portal_url}/login/{org}")
 print(f"  Sign up     : {portal_url}/signup/{org}")
 print(f"  Account     : {portal_url}/account")
+
+print("\nConfigured applications:")
+for svc, n, cid, csec, cb in summary:
+    print(f"  {svc:<14} app={n}  clientId={cid}  clientSecret={csec}  callback={cb}")
+if os.environ["OVERLEAF_URL"]:
+    print(f"\nOverleaf SAML entrypoint: {pub_url}/api/saml/redirect/admin/app-overleaf-saml")
+if trilium_url:
+    t_cid, t_csec = next((cid, csec) for svc, _, cid, csec, _ in summary if svc == "trilium")
+    print("\nTriliumNext OIDC env:")
+    print(f"  TRILIUM_OAUTH_BASE_URL={trilium_url}")
+    print(f"  TRILIUM_OAUTH_ISSUER_BASE_URL={pub_url}")
+    print("  TRILIUM_OAUTH_ISSUER_NAME=Casdoor")
+    print(f"  TRILIUM_OAUTH_CLIENT_ID={t_cid}")
+    print(f"  TRILIUM_OAUTH_CLIENT_SECRET={t_csec}")
 PY

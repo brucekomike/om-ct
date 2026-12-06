@@ -9,11 +9,46 @@ services:
         external_url 'https://${GITLABURL}'
         nginx['listen_port'] = 80
         nginx['listen_https'] = false
+        nginx['custom_nginx_config'] = \"large_client_header_buffers 8 32k;\"
         nginx['real_ip_trusted_addresses'] = ['172.16.0.0/12']
         nginx['real_ip_header'] = 'X-Forwarded-For'
         nginx['real_ip_recursive'] = 'on'
         gitlab_rails['trusted_proxies'] = ['172.16.0.0/12']
-        gitlab_rails['smtp_enable'] = false
+        gitlab_rails['smtp_enable'] = ${GITLAB_SMTP_ENABLE:-false}
+        gitlab_rails['smtp_address'] = \"${GITLAB_SMTP_ADDRESS:-}\"
+        gitlab_rails['smtp_port'] = ${GITLAB_SMTP_PORT:-587}
+        gitlab_rails['smtp_user_name'] = \"${GITLAB_SMTP_USER_NAME:-}\"
+        gitlab_rails['smtp_password'] = \"${GITLAB_SMTP_PASSWORD:-}\"
+        gitlab_rails['smtp_domain'] = \"${GITLAB_SMTP_DOMAIN:-}\"
+        gitlab_rails['smtp_authentication'] = \"login\"
+        gitlab_rails['smtp_enable_starttls_auto'] = true
+        gitlab_rails['gitlab_email_from'] = \"${GITLAB_EMAIL_FROM:-}\"
+        gitlab_rails['omniauth_enabled'] = ${GITLAB_OMNIAUTH_ENABLED:-false}
+        gitlab_rails['omniauth_allow_single_sign_on'] = ['openid_connect']
+        gitlab_rails['omniauth_block_auto_created_users'] = false
+        gitlab_rails['omniauth_auto_link_user'] = ['openid_connect']
+        gitlab_rails['omniauth_providers'] = [
+          {
+            name: \"openid_connect\",
+            label: \"${GITLAB_OIDC_LABEL:-Casdoor}\",
+            args: {
+              name: \"openid_connect\",
+              scope: [\"openid\", \"profile\", \"email\"],
+              response_type: \"code\",
+              issuer: \"${GITLAB_OIDC_ISSUER:-}\",
+              discovery: true,
+              client_auth_method: \"query\",
+              uid_field: \"sub\",
+              send_scope_to_token_endpoint: \"true\",
+              pkce: true,
+              client_options: {
+                identifier: \"${GITLAB_OIDC_CLIENT_ID:-}\",
+                secret: \"${GITLAB_OIDC_CLIENT_SECRET:-}\",
+                redirect_uri: \"${GITLAB_OIDC_REDIRECT_URI:-}\"
+              }
+            }
+          }
+        ]
         pages_external_url 'https://${GITLAB_PAGES_URL}'
         gitlab_pages['enable'] = true
         gitlab_pages['namespace_in_path'] = ${GITLAB_PAGES_NAMESPACE_IN_PATH:-true}

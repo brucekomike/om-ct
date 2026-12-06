@@ -20,6 +20,6 @@ include:
   #- frp-server.yaml # alternative to frp-client.yaml; both define a service named frp
   #- nginx.yaml
   - nginx-certbot.yaml
-  # unified-login
-  - keycloak.yaml
-  - openldap.yaml
+  # unified-login (casdoor + oauth2-proxy is default above; keycloak + openldap are optional/legacy)
+  #- keycloak.yaml
+  #- openldap.yaml
