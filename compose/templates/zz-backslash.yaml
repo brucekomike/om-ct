@@ -6,7 +6,7 @@ services:
     image: backslash-compiler
     pull_policy: build
     entrypoint: [\"true\"]
-    restart: "no"
+    restart: \"no\"
     networks:
       - back_tier
 
@@ -53,7 +53,7 @@ services:
         condition: service_healthy
     networks:
       - back_tier
-    restart: "no"
+    restart: \"no\"
 
   backslash-app:
     build:

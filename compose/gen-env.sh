@@ -29,10 +29,16 @@ function gen_yaml(){
 }
 source ../conf/nginx-templates-ssl/.env
 BACKSLASHURL="${BACKSLASHURL:-backslash.$MURL}"
+GITLAB_PAGES_URL="${GITLAB_PAGES_URL:-pages.$MURL}"
+GITLAB_PAGES_NAMESPACE_IN_PATH="${GITLAB_PAGES_NAMESPACE_IN_PATH:-true}"
 for i in templates/.*.template;do
   gen_env "$i" "$(basename "$i" .template)"
 done
 source .env.gitlab
+if [[ ! -f .env ]] || ! grep -q '^GITLAB_HOME=' .env; then
+  echo "GITLAB_HOME=$GITLAB_HOME" >> .env
+  echo ".env updated with GITLAB_HOME"
+fi
 
 gen_yaml templates/zz-compose.yaml compose.yaml
 gen_yaml templates/zz-mediawiki.yaml mediawiki.yaml

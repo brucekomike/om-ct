@@ -8,7 +8,6 @@ services:
     env_file:
       - .env.mediawiki
     volumes:
-      - mediawiki_full:/var/www/html
       - mediawiki_full:/var/www/mediawiki
       # place your wiki config into the coresponding folder and uncomment the line below
       #- ../conf/wiki/LocalSettings.php:/var/www/mediawiki/LocalSettings.php:ro

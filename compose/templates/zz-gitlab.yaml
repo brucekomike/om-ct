@@ -14,6 +14,13 @@ services:
         nginx['real_ip_recursive'] = 'on'
         gitlab_rails['trusted_proxies'] = ['172.16.0.0/12']
         gitlab_rails['smtp_enable'] = false
+        pages_external_url 'https://${GITLAB_PAGES_URL}'
+        gitlab_pages['enable'] = true
+        gitlab_pages['namespace_in_path'] = ${GITLAB_PAGES_NAMESPACE_IN_PATH:-true}
+        gitlab_pages['inplace_chroot'] = true
+        pages_nginx['enable'] = true
+        pages_nginx['listen_port'] = 8091
+        pages_nginx['listen_https'] = false
     networks:
       - front_tier
     volumes:
