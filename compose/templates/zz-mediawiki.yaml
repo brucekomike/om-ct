@@ -1,6 +1,7 @@
 services:
   wiki:
     container_name: wiki
+    restart: unless-stopped
     image: ghcr.io/brucekomike/expand-mediawiki:main
     networks:
       - front_tier
@@ -13,6 +14,7 @@ services:
       #- ../conf/wiki/LocalSettings.php:/var/www/mediawiki/LocalSettings.php:ro
   wiki_db:
     container_name: wiki_db
+    restart: unless-stopped
     image: mariadb:12.1.2-noble
     env_file:
       - .env.mediawiki

@@ -3,6 +3,7 @@ services:
     depends_on:
       - cloud_db
     container_name: cloud
+    restart: unless-stopped
     image: nextcloud:32.0.5-fpm
     networks:
       - front_tier
@@ -14,6 +15,7 @@ services:
       - cloud_full:/var/www/nextcloud
   cloud_db:
     container_name: cloud_db
+    restart: unless-stopped
     image: mariadb:12.1.2-noble
     env_file:
       - .env.nextcloud
