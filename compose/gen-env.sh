@@ -68,6 +68,24 @@ set -a
 source .env
 set +a
 
+# Derive MAIL_FROM_ADDRESS and SMTP_DOMAIN from SMTP_FROM (e.g. user@domain) if left empty
+if [[ "$SMTP_FROM" == *@* ]]; then
+  MAIL_FROM_ADDRESS="${MAIL_FROM_ADDRESS:-${SMTP_FROM%%@*}}"
+  SMTP_DOMAIN="${SMTP_DOMAIN:-${SMTP_FROM#*@}}"
+fi
+
+# Derive GitLab / Overleaf SMTP auth/TLS settings from central SMTP_* if not explicitly set
+GITLAB_SMTP_AUTHENTICATION="${GITLAB_SMTP_AUTHENTICATION:-$(printf '%s' "${SMTP_AUTHTYPE:-login}" | tr '[:upper:]' '[:lower:]')}"
+if [[ "$(printf '%s' "${SMTP_SECURE:-}" | tr '[:upper:]' '[:lower:]')" == "ssl" ]]; then
+  GITLAB_SMTP_TLS="${GITLAB_SMTP_TLS:-true}"
+  GITLAB_SMTP_ENABLE_STARTTLS_AUTO="${GITLAB_SMTP_ENABLE_STARTTLS_AUTO:-false}"
+  OVERLEAF_EMAIL_SMTP_SECURE="${OVERLEAF_EMAIL_SMTP_SECURE:-true}"
+else
+  GITLAB_SMTP_TLS="${GITLAB_SMTP_TLS:-false}"
+  GITLAB_SMTP_ENABLE_STARTTLS_AUTO="${GITLAB_SMTP_ENABLE_STARTTLS_AUTO:-true}"
+  OVERLEAF_EMAIL_SMTP_SECURE="${OVERLEAF_EMAIL_SMTP_SECURE:-false}"
+fi
+
 for i in templates/.*.template;do
   gen_env "$i" "$(basename "$i" .template)"
 done
