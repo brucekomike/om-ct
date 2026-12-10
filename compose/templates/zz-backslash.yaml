@@ -18,7 +18,7 @@ services:
     volumes:
       - backslash_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U backslash -d backslash"]
+      test: [\"CMD-SHELL\", \"pg_isready -U backslash -d backslash\"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -33,7 +33,7 @@ services:
     volumes:
       - backslash_redis_data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: [\"CMD\", \"redis-cli\", \"ping\"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -45,7 +45,7 @@ services:
     build:
       context: https://github.com/Manan-Santoki/Backslash.git#master
       dockerfile: apps/web/Dockerfile
-    command: ["node", "apps/web/scripts/migrate.mjs"]
+    command: [\"node\", \"apps/web/scripts/migrate.mjs\"]
     env_file:
       - .env.backslash
     depends_on:

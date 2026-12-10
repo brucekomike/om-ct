@@ -10,7 +10,7 @@ services:
     env_file:
       - .env.oauth2-proxy
     ports:
-      - "127.0.0.1:4180:4180"
+      - \"127.0.0.1:4180:4180\"
     networks:
       - front_tier
     restart: unless-stopped

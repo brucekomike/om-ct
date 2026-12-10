@@ -11,7 +11,7 @@ services:
     volumes:
       - casdoor_db_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U casdoor -d casdoor"]
+      test: [\"CMD-SHELL\", \"pg_isready -U casdoor -d casdoor\"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -36,9 +36,9 @@ services:
           - casdoor.localhost
       back_tier: {}
     ports:
-      - "127.0.0.1:8000:8000"
+      - \"127.0.0.1:8000:8000\"
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8000/api/health || exit 1"]
+      test: [\"CMD-SHELL\", \"wget -qO- http://127.0.0.1:8000/api/health || exit 1\"]
       interval: 10s
       timeout: 5s
       retries: 10

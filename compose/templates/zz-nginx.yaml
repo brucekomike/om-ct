@@ -10,7 +10,7 @@ services:
       - front_tier
       - frp
     ports:
-      - "80:80"
+      - \"80:80\"
 networks:
   front_tier:
     driver: bridge

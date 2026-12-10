@@ -6,7 +6,7 @@ services:
       - ../conf/claude:/root/.claude
       - ../conf/dev-ct:/root/Workspace
     ports:
-      - "127.0.0.1:9001:8080"
+      - \"127.0.0.1:9001:8080\"
     env_file:
       - .env.devct
     networks:

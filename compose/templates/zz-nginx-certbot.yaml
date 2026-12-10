@@ -12,12 +12,12 @@ services:
       - nginx_secrets:/etc/letsencrypt
       - ../conf/docs:/var/www/docs
     extra_hosts:
-      - "overleaf:host-gateway"
+      - \"overleaf:host-gateway\"
     networks:
       - front_tier
       - frp
     ports:
-      - "80:80"
+      - \"80:80\"
     env_file:
       - .env.nginx
 networks:

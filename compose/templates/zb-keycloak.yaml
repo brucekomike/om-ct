@@ -11,7 +11,7 @@ services:
     command:
       - start-dev
     ports:
-      - "8080:8080"
+      - \"8080:8080\"
   keycloak_db:
     image: postgres:latest
     container_name: keycloak_db
@@ -29,7 +29,7 @@ services:
     networks:
       - back_tier
     ports:
-      - "389:389"
+      - \"389:389\"
     volumes:
       - openldap_data:/var/lib/ldap
       - openldap_config:/etc/ldap/slapd.d

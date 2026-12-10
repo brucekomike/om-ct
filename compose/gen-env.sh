@@ -27,22 +27,20 @@ function gen_yaml(){
     echo "$processed_name file generated"
   fi
 }
-source ../conf/nginx-templates-ssl/.env
-BACKSLASHURL="${BACKSLASHURL:-backslash.$MURL}"
-OVERLEAFURL="${OVERLEAFURL:-overleaf.$MURL}"
-GITLAB_PAGES_URL="${GITLAB_PAGES_URL:-pages.$MURL}"
-GITLAB_PAGES_NAMESPACE_IN_PATH="${GITLAB_PAGES_NAMESPACE_IN_PATH:-true}"
-
 # Seed central SMTP defaults into compose/.env if missing, then load them
-if [[ ! -f .env ]]; then
-  touch .env
-fi
 seed_env_default() {
   local key="$1" val="$2"
   if ! grep -q "^${key}=" .env; then
     echo "${key}=${val}" >> .env
   fi
 }
+
+first_run=false
+if [[ ! -f .env ]]; then
+  touch .env
+  first_run=true
+fi
+
 seed_env_default "SMTP_ENABLE" "false"
 seed_env_default "SMTP_HOST" ""
 seed_env_default "SMTP_PORT" "587"
@@ -53,6 +51,18 @@ seed_env_default "SMTP_PASSWORD" ""
 seed_env_default "SMTP_FROM" ""
 seed_env_default "MAIL_FROM_ADDRESS" ""
 seed_env_default "SMTP_DOMAIN" ""
+
+if [[ "$first_run" == true ]]; then
+  echo "No .env file found. Created .env with SMTP defaults."
+  echo "Please edit .env and re-run $0."
+  exit 1
+fi
+
+source ../conf/nginx-templates-ssl/.env
+BACKSLASHURL="${BACKSLASHURL:-backslash.$MURL}"
+OVERLEAFURL="${OVERLEAFURL:-overleaf.$MURL}"
+GITLAB_PAGES_URL="${GITLAB_PAGES_URL:-pages.$MURL}"
+GITLAB_PAGES_NAMESPACE_IN_PATH="${GITLAB_PAGES_NAMESPACE_IN_PATH:-true}"
 
 set -a
 source .env

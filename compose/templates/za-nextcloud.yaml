@@ -6,12 +6,12 @@ services:
     image: nextcloud:32.0.5-fpm
     env_file:
       - .env.nextcloud
-    network_mode: "host"
+    network_mode: \"host\"
     volumes:
       - cloud_full:/var/www/html
       - cloud_full:/var/www/nextcloud
     extra_hosts:
-      - "cloud_db:127.0.0.1"
+      - \"cloud_db:127.0.0.1\"
   cloud_db:
     container_name: cloud_db
     image: mariadb:12.1.2-noble
@@ -20,7 +20,7 @@ services:
     volumes:
       - cloud_db_data:/var/lib/mysql
       - cloud_db_backups:/backups
-    network_mode: "host"
+    network_mode: \"host\"
   nginx:
     image: nginx:trixie
     volumes:
@@ -29,7 +29,7 @@ services:
     networks:
       - front_tier
     ports:
-      - "80:80"
+      - \"80:80\"
 volumes:
   cloud_db_backups:
   cloud_db_data:
