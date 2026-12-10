@@ -10,6 +10,34 @@ Set it to the public URL — `origin=https://casdoor.$MURL` — and recreate the
 service before starting oauth2-proxy; otherwise oauth2-proxy aborts with
 `oidc: issuer did not match the issuer returned by provider`.
 
+## Invite-only registration (default on lif-base)
+
+User creation requires an invitation code; open self-signup is disabled.
+Applied per application via the admin API on `http://127.0.0.1:8000`:
+
+- `disableSelfSignup: true` — leaves only provider sign-in (first SSO login)
+  and admin-handed invitation codes (see `IsSelfSignupEnabled` upstream:
+  `EnableSignUp && !DisableSelfSignup`).
+- `signupItems`: append `{"name": "Invitation code", "visible": true,
+  "required": true, "rule": "None", ...}`.
+- Invitation objects are looked up by **owner = organization name** (e.g.
+  `om-users`), not `admin`; the wildcard `application` value is the literal
+  **`All`** (not `ALL`). `code` is a regex-anchored pattern and `defaultCode`
+  must match it (use the same literal string for a fixed code).
+
+Endpoints: `POST /api/add-invitation`, `PUT /api/update-invitation?id=<org>/<name>`,
+`GET /api/get-invitations?owner=<org>`. A signup without a code fails with
+"the application does not allow to sign up new account"; a wrong code with
+"Invitation code is invalid"; a valid code proceeds to the normal email
+verification step.
+
+Invite link format (also shown on the Invitations page): the signup page with
+`?invitationCode=<code>` appended, e.g. `https://portal.$MURL/signup/<app>?invitationCode=<code>`
+(casdoor builds `%s/signup/%s?invitationCode=%s` in `GetInvitationLink`).
+
+Current default invitation (quota 100, all apps): see lif-base Casdoor →
+Invitations → `om-users/default-invite`.
+
 ## Batch Setup (`bin/casdoor-setup.sh`)
 
 `bin/casdoor-setup.sh` connects to Casdoor's admin API on `http://127.0.0.1:8000` (so it works before public nginx access is up) and auto-loads domain/site settings from the first `.env` found in:
