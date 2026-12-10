@@ -11,6 +11,64 @@ read_env_val() {
   awk -F= -v k="$key" '$1 == k {sub(/^[^=]*=/, ""); print; exit}' "$file"
 }
 
+ensure_https() {
+  local u="$1"
+  if [[ -n "$u" && "$u" != http://* && "$u" != https://* ]]; then
+    printf 'https://%s' "$u"
+  else
+    printf '%s' "$u"
+  fi
+}
+
+# Auto-load site URLs from the first nginx template .env found (frp -> ssl -> plain)
+NGINX_ENV_FILE=""
+for cand in \
+  "$REPO_ROOT/conf/nginx-templates-frp/.env" \
+  "$REPO_ROOT/conf/nginx-templates-ssl/.env" \
+  "$REPO_ROOT/conf/nginx-templates/.env"; do
+  if [[ -f "$cand" ]]; then
+    NGINX_ENV_FILE="$cand"
+    break
+  fi
+done
+
+if [[ -n "$NGINX_ENV_FILE" ]]; then
+  # shellcheck disable=SC1090
+  source "$NGINX_ENV_FILE"
+  echo "Loaded nginx env: $NGINX_ENV_FILE"
+  [[ -n "${CASDOORURL:-}" ]] && CASDOOR_PUBLIC_URL="${CASDOOR_PUBLIC_URL:-$(ensure_https "$CASDOORURL")}"
+  [[ -n "${CASDOOR_PORTAL_URL:-}" ]] && CASDOOR_PORTAL_URL="$(ensure_https "$CASDOOR_PORTAL_URL")"
+
+  has_service_confs=false
+  for c in "${nginx_config_list[@]:-}"; do
+    case "$c" in
+      gitlab.conf|cloud.conf|wiki.conf|wiki-fpm.conf|wikifpm.conf|overleaf.conf|trilium.conf)
+        has_service_confs=true
+        break
+        ;;
+    esac
+  done
+
+  if [[ "$has_service_confs" == true ]]; then
+    for c in "${nginx_config_list[@]}"; do
+      case "$c" in
+        gitlab.conf)   [[ -n "${GITLABURL:-}" ]]   && GITLAB_URL="${GITLAB_URL:-$(ensure_https "$GITLABURL")}" ;;
+        cloud.conf)    [[ -n "${CLOUDURL:-}" ]]    && NEXTCLOUD_URL="${NEXTCLOUD_URL:-$(ensure_https "$CLOUDURL")}" ;;
+        wiki.conf|wiki-fpm.conf|wikifpm.conf)
+                       [[ -n "${WIKIURL:-}" ]]     && MEDIAWIKI_URL="${MEDIAWIKI_URL:-$(ensure_https "$WIKIURL")}" ;;
+        overleaf.conf) [[ -n "${OVERLEAFURL:-}" ]] && OVERLEAF_URL="${OVERLEAF_URL:-$(ensure_https "$OVERLEAFURL")}" ;;
+        trilium.conf)  [[ -n "${TRILIUMURL:-}" ]]  && TRILIUM_URL="${TRILIUM_URL:-$(ensure_https "$TRILIUMURL")}" ;;
+      esac
+    done
+  else
+    [[ -n "${GITLABURL:-}" ]]   && GITLAB_URL="${GITLAB_URL:-$(ensure_https "$GITLABURL")}"
+    [[ -n "${CLOUDURL:-}" ]]    && NEXTCLOUD_URL="${NEXTCLOUD_URL:-$(ensure_https "$CLOUDURL")}"
+    [[ -n "${WIKIURL:-}" ]]     && MEDIAWIKI_URL="${MEDIAWIKI_URL:-$(ensure_https "$WIKIURL")}"
+    [[ -n "${OVERLEAFURL:-}" ]] && OVERLEAF_URL="${OVERLEAF_URL:-$(ensure_https "$OVERLEAFURL")}"
+    [[ -n "${TRILIUMURL:-}" ]]  && TRILIUM_URL="${TRILIUM_URL:-$(ensure_https "$TRILIUMURL")}"
+  fi
+fi
+
 CASDOOR_URL="${CASDOOR_URL:-http://127.0.0.1:8000}"
 CASDOOR_PUBLIC_URL="${CASDOOR_PUBLIC_URL:-}"
 CASDOOR_ORG="${CASDOOR_ORG:-om-users}"
@@ -26,6 +84,9 @@ CASDOOR_CLIENT_ID="${CASDOOR_CLIENT_ID:-rustpad-local}"
 CASDOOR_CLIENT_SECRET="${CASDOOR_CLIENT_SECRET:-$(read_env_val "$COMPOSE_DIR/.env.oauth2-proxy" OAUTH2_PROXY_CLIENT_SECRET)}"
 CASDOOR_CLIENT_SECRET="${CASDOOR_CLIENT_SECRET:-local-only-client-secret}"
 CASDOOR_REDIRECT_URI="${CASDOOR_REDIRECT_URI:-$(read_env_val "$COMPOSE_DIR/.env.oauth2-proxy" OAUTH2_PROXY_REDIRECT_URL)}"
+if [[ -z "$CASDOOR_REDIRECT_URI" && -n "${OAUTH2URL:-}" ]]; then
+  CASDOOR_REDIRECT_URI="$(ensure_https "$OAUTH2URL")/oauth2/callback"
+fi
 CASDOOR_REDIRECT_URI="${CASDOOR_REDIRECT_URI:-http://oauth2.localhost:4180/oauth2/callback}"
 
 # Optional per-service base URLs (e.g. https://gitlab.example.com or http://192.168.123.142:8005)
