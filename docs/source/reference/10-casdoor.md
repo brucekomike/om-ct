@@ -2,6 +2,14 @@
 
 Casdoor + `oauth2-proxy` is the default authentication stack in `compose/templates/zz-compose.yaml`. `gen-env.sh` generates `casdoor.yaml` and `.env.casdoor` (backed by PostgreSQL; local default `http://casdoor.localhost:8000`, initial `built-in/admin` password `local-admin-password`).
 
+## OIDC issuer and `origin`
+
+Casdoor derives the `issuer` in `/.well-known/openid-configuration` from the
+`origin` value in `compose/.env.casdoor` (generated default `http://:8000`).
+Set it to the public URL — `origin=https://casdoor.$MURL` — and recreate the
+service before starting oauth2-proxy; otherwise oauth2-proxy aborts with
+`oidc: issuer did not match the issuer returned by provider`.
+
 ## Batch Setup (`bin/casdoor-setup.sh`)
 
 `bin/casdoor-setup.sh` connects to Casdoor's admin API on `http://127.0.0.1:8000` (so it works before public nginx access is up) and auto-loads domain/site settings from the first `.env` found in:

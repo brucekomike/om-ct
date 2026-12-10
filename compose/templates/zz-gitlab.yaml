@@ -55,6 +55,8 @@ services:
         gitlab_pages['enable'] = true
         gitlab_pages['namespace_in_path'] = ${GITLAB_PAGES_NAMESPACE_IN_PATH:-true}
         gitlab_pages['inplace_chroot'] = true
+        gitlab_pages['gitlab_server'] = 'http://127.0.0.1'
+        gitlab_pages['internal_gitlab_server'] = 'http://127.0.0.1'
         pages_nginx['enable'] = true
         pages_nginx['listen_port'] = 8091
         pages_nginx['listen_https'] = false

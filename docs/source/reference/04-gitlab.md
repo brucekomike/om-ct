@@ -14,7 +14,7 @@ GitLab data is stored under the `GITLAB_HOME` path in `.env.gitlab` (default `/o
 
 - **SMTP**: Seeded from `compose/.env` (`SMTP_*`) into `.env.gitlab` (`GITLAB_SMTP_*`).
 - **OIDC (Casdoor)**: Enable via `GITLAB_OMNIAUTH_ENABLED=true` and `GITLAB_OIDC_*` in `.env.gitlab`. For plain-HTTP LAN testing, set `discovery: false` and `scheme: "http"` with full endpoint URLs (including `jwks_uri`).
-- **GitLab Pages**: Configured via `GITLAB_PAGES_URL` (default `pages.$MURL`), `gitlab_pages['namespace_in_path'] = true`, `pages_nginx['listen_port'] = 8091`, and `gitlab-pages.conf`.
+- **GitLab Pages**: Configured via `GITLAB_PAGES_URL` (default `pages.$MURL`), `gitlab_pages['namespace_in_path'] = true`, `pages_nginx['listen_port'] = 8091`, and `gitlab-pages.conf`. Because the container serves plain HTTP (`nginx['listen_https'] = false`), also set `gitlab_pages['gitlab_server'] = 'http://127.0.0.1'` and `gitlab_pages['internal_gitlab_server'] = 'http://127.0.0.1'`; otherwise the pages daemon dials `https://<gitlab-url>:443` inside the container, gets connection-refused, and every request returns 502. The apex `pages.$MURL` returning 404 is healthy behaviour — artifacts serve under `<name>.pages.$MURL`.
 
 ## Granting Admin to an OIDC User
 
