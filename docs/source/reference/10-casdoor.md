@@ -4,7 +4,19 @@ Casdoor + `oauth2-proxy` is the default authentication stack in `compose/templat
 
 ## Batch Setup (`bin/casdoor-setup.sh`)
 
-Run `bin/casdoor-setup.sh` to create/update a non-built-in organization (`--org`, default `om-users`), configure the user self-service portal (`portal.$MURL` via `casdoor-portal.conf`), and register OIDC/SAML clients:
+`bin/casdoor-setup.sh` connects to Casdoor's admin API on `http://127.0.0.1:8000` (so it works before public nginx access is up) and auto-loads domain/site settings from the first `.env` found in:
+
+1. `conf/nginx-templates-frp/.env`
+2. `conf/nginx-templates-ssl/.env`
+3. `conf/nginx-templates/.env`
+
+It reads `CASDOORURL`, `CASDOOR_PORTAL_URL`, `CASDOOR_ORG`, `OAUTH2URL`, and enabled sites from `nginx_config_list` (or all non-empty `*URL` variables if `nginx_config_list` has no service entries). In an FRP environment with `.env` configured, simply run:
+
+```bash
+./bin/casdoor-setup.sh
+```
+
+Explicit CLI flags (`--public-url`, `--gitlab-url`, `-u <trilium-user>`, etc.) override the auto-loaded values:
 
 ```bash
 ./bin/casdoor-setup.sh \
@@ -19,6 +31,10 @@ Run `bin/casdoor-setup.sh` to create/update a non-built-in organization (`--org`
   --trilium-url https://trilium.example.com -u <owner-username>
 ```
 
-- **OAuth2 Proxy**: protects `rustpad` and `dev-ct` (`OAUTH2_PROXY_OIDC_GROUPS_CLAIM=groups`).
-- **Overleaf SAML**: creates `app-overleaf-saml` with `enableSamlC14n10: true`, `useEmailAsSamlNameId: true`, and exports `cert-built-in` to `conf/overleaf/certs/idp_cert.pem`.
-- **Trilium (single-user)**: `--trilium-url` + `-u <user>` creates `app-trilium` (self-signup disabled), group `trilium-owner`, and Casbin `Application` permission `allow-trilium-owner` so only that user's group can sign in.
+### Per-App Auto-Configuration Status
+
+- **Overleaf SAML**: Fully auto-configured — `casdoor-setup.sh` creates `app-overleaf-saml` (`enableSamlC14n10: true`, `useEmailAsSamlNameId: true`) and exports `cert-built-in` to `conf/overleaf/certs/idp_cert.pem`, matching `compose/.env.overleaf`.
+- **OAuth2 Proxy** (`rustpad`, `dev-ct`): `casdoor-setup.sh` reads `OAUTH2_PROXY_CLIENT_ID`, `OAUTH2_PROXY_CLIENT_SECRET`, and `OAUTH2_PROXY_REDIRECT_URL` from `compose/.env.oauth2-proxy` (`OAUTH2_PROXY_OIDC_GROUPS_CLAIM=groups`). For FRP/HTTPS deployments, update `OAUTH2_PROXY_OIDC_ISSUER_URL` and `OAUTH2_PROXY_REDIRECT_URL` in `.env.oauth2-proxy` to `https://...`.
+- **GitLab**: Fill `GITLAB_OMNIAUTH_ENABLED=true`, `GITLAB_OIDC_CLIENT_ID`, and `GITLAB_OIDC_CLIENT_SECRET` in `compose/.env.gitlab`, then regenerate `gitlab.yaml` (`cd compose && rm -f gitlab.yaml && ./gen-env.sh`).
+- **Trilium (single-user)**: `--trilium-url` + `-u <user>` creates `app-trilium` (self-signup disabled), group `trilium-owner`, and Casbin `Application` permission `allow-trilium-owner`; add the printed `TRILIUM_OAUTH_*` variables to `compose/trilium.yaml`.
+- **Nextcloud & MediaWiki**: `casdoor-setup.sh` registers `app-nextcloud` and `app-mediawiki` and prints their credentials; configure Nextcloud via `user_oidc` and MediaWiki via `bin/mediawiki-setup.sh`.
