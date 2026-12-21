@@ -60,6 +60,7 @@ fi
 
 source ../conf/nginx-templates-ssl/.env
 BACKSLASHURL="${BACKSLASHURL:-backslash.$MURL}"
+AGENTFORGEURL="${AGENTFORGEURL:-agentforge.$MURL}"
 OVERLEAFURL="${OVERLEAFURL:-overleaf.$MURL}"
 GITLAB_PAGES_URL="${GITLAB_PAGES_URL:-pages.$MURL}"
 GITLAB_PAGES_NAMESPACE_IN_PATH="${GITLAB_PAGES_NAMESPACE_IN_PATH:-true}"
@@ -117,6 +118,7 @@ gen_yaml templates/za-nextcloud.yaml za-nextcloud.yaml
 gen_yaml templates/zb-keycloak.yaml zb-keycloak.yaml
 gen_yaml templates/zz-trilium.yaml trilium.yaml
 gen_yaml templates/zz-dev-ct.yaml dev-ct.yaml
+gen_yaml templates/zz-agentforge.yaml agentforge.yaml
 gen_yaml templates/zz-overleaf.yaml overleaf.yaml
 
 echo "==== ATTENTION attention ATTENTION===="

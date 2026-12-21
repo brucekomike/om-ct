@@ -93,6 +93,8 @@ CASDOOR_REDIRECT_URI="${CASDOOR_REDIRECT_URI:-http://oauth2.localhost:4180/oauth
 GITLAB_URL="${GITLAB_URL:-}"
 NEXTCLOUD_URL="${NEXTCLOUD_URL:-}"
 MEDIAWIKI_URL="${MEDIAWIKI_URL:-}"
+AGENTFORGE_URL="${AGENTFORGE_URL:-}"
+if [[ -z "$AGENTFORGE_URL" && -n "${AGENTFORGEURL:-}" ]]; then AGENTFORGE_URL="$(ensure_https "$AGENTFORGEURL")"; fi
 OVERLEAF_URL="${OVERLEAF_URL:-}"
 OVERLEAF_CERT_OUT="${OVERLEAF_CERT_OUT:-$REPO_ROOT/conf/overleaf/certs/idp_cert.pem}"
 TRILIUM_URL="${TRILIUM_URL:-}"
@@ -120,6 +122,7 @@ Options:
   --gitlab-url URL         Create/update GitLab OIDC app (<url>/users/auth/openid_connect/callback)
   --nextcloud-url URL      Create/update Nextcloud OIDC app (<url>/apps/user_oidc/code)
   --mediawiki-url URL      Create/update MediaWiki OIDC app (<url>/Special:PluggableAuthLogin)
+  --agentforge-url URL     Create/update AgentForge OIDC app (<url>/auth/callback); also fills compose/.env.agentforge
   --overleaf-url URL       Create/update Overleaf SAML app (<url>/saml/login/callback) & export cert
   --overleaf-cert-out PATH Path to write Casdoor SAML IdP cert (default: $OVERLEAF_CERT_OUT)
   --trilium-url URL        Create/update single-user Trilium OIDC app (<url>/callback)
@@ -144,6 +147,7 @@ while [[ $# -gt 0 ]]; do
     --gitlab-url) GITLAB_URL="$2"; shift 2 ;;
     --nextcloud-url) NEXTCLOUD_URL="$2"; shift 2 ;;
     --mediawiki-url) MEDIAWIKI_URL="$2"; shift 2 ;;
+    --agentforge-url) AGENTFORGE_URL="$2"; shift 2 ;;
     --overleaf-url) OVERLEAF_URL="$2"; shift 2 ;;
     --overleaf-cert-out) OVERLEAF_CERT_OUT="$2"; shift 2 ;;
     --trilium-url) TRILIUM_URL="$2"; shift 2 ;;
@@ -168,7 +172,7 @@ CASDOOR_PORTAL_URL="${CASDOOR_PORTAL_URL%/}"
 export CASDOOR_URL CASDOOR_PUBLIC_URL CASDOOR_ORG CASDOOR_ORG_DISPLAY CASDOOR_PORTAL_URL \
   CASDOOR_ADMIN_PASSWORD CASDOOR_APP_NAME CASDOOR_CLIENT_ID \
   CASDOOR_CLIENT_SECRET CASDOOR_REDIRECT_URI \
-  GITLAB_URL NEXTCLOUD_URL MEDIAWIKI_URL OVERLEAF_URL OVERLEAF_CERT_OUT \
+  GITLAB_URL NEXTCLOUD_URL MEDIAWIKI_URL AGENTFORGE_URL COMPOSE_DIR OVERLEAF_URL OVERLEAF_CERT_OUT \
   TRILIUM_URL TRILIUM_USER TRILIUM_GROUP
 
 python3 - <<'PY'
@@ -321,6 +325,21 @@ if os.environ["MEDIAWIKI_URL"]:
     cb_index = f"{u}/index.php?title=Special:PluggableAuthLogin"
     n, cid, csec = upsert_app("app-mediawiki", "MediaWiki", [cb, cb_index])
     summary.append(("mediawiki", n, cid, csec, cb_index))
+
+if os.environ["AGENTFORGE_URL"]:
+    u = os.environ["AGENTFORGE_URL"].rstrip("/")
+    cb = f"{u}/auth/callback"
+    n, cid, csec = upsert_app("app-agentforge", "AgentForge", [cb])
+    summary.append(("agentforge", n, cid, csec, cb))
+    envf = Path(os.environ.get("COMPOSE_DIR", "")) / ".env.agentforge"
+    if envf.is_file():
+        import re
+        txt = envf.read_text()
+        for k, v in (("OIDC_CLIENT_ID", cid), ("OIDC_CLIENT_SECRET", csec)):
+            line = f"{k}={v}"
+            txt = re.sub(rf"(?m)^{k}=.*$", line, txt) if re.search(rf"(?m)^{k}=", txt) else txt + f"\n{line}\n"
+        envf.write_text(txt)
+        print(f"updated {envf} (recreate the agentforge service to apply)")
 
 # 6. Optional SAML app for Overleaf CE+ & export cert
 if os.environ["OVERLEAF_URL"]:

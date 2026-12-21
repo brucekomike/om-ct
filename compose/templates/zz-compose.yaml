@@ -13,6 +13,8 @@ include:
     env_file: .env.casdoor
   - oauth2-proxy.yaml
   - rustpad.yaml
+  #- path: agentforge.yaml  # agent ticketing server; run bin/casdoor-setup.sh --agentforge-url ... first
+  #  env_file: .env.agentforge
   - path: backslash.yaml
     env_file: .env.backslash
   # reverse proxy

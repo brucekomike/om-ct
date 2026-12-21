@@ -39,6 +39,9 @@ for enabled_site in "${nginx_config_list[@]}"; do
     "dev-ct.conf")
       site_list+=("$DEVCTURL")
       ;;
+    "agentforge.conf")
+      site_list+=("$AGENTFORGEURL")
+      ;;
     "trilium.conf")
       site_list+=("$TRILIUMURL")
       ;;

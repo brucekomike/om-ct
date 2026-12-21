@@ -1,0 +1,16 @@
+services:
+  agentforge:
+    build: \${AGENTFORGE_SRC:-../../agentforge}/agentforge-server
+    container_name: agentforge
+    restart: unless-stopped
+    env_file:
+      - .env.agentforge
+    volumes:
+      - agentforge_data:/data
+      - \${AGENTFORGE_SRC:-../../agentforge}/agentforge-agent:/agent:ro
+    ports:
+      - \"127.0.0.1:9002:8080\"
+    networks:
+      - front_tier
+volumes:
+  agentforge_data:
